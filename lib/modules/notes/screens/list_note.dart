@@ -116,13 +116,14 @@ class _ListNotesScreenState extends State<ListNotesScreen> {
   }
 
   String _notePreview(Note note) {
-    final checklistItems = note.blocks
-        .whereType<ChecklistBlock>()
-        .map((block) => '${block.isChecked ? '[x]' : '[ ]'} ${block.text}')
+    return note.blocks
+        .map((block) {
+          if (block is ChecklistBlock) {
+            return '${block.isChecked ? '[x]' : '[ ]'} ${block.text}';
+          }
+          return (block as TextBlock).text;
+        })
+        .where((text) => text.isNotEmpty)
         .join('\n');
-    return [
-      note.content,
-      checklistItems,
-    ].where((text) => text.isNotEmpty).join('\n');
   }
 }

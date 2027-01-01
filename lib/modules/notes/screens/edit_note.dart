@@ -22,7 +22,9 @@ class _AddEditNoteScreenState extends State<AddEditNoteScreen>
   late final TextEditingController _titleController;
   final List<NoteBlock> _blocks = [];
   final List<TextEditingController> _blockControllers = [];
+  final List<FocusNode> _blockFocusNodes = [];
   Note? _workingNote;
+  int? _activeBlockIndex;
   bool _allowPop = false;
 
   @override
@@ -37,6 +39,7 @@ class _AddEditNoteScreenState extends State<AddEditNoteScreen>
     _blockControllers.addAll(
       _blocks.map((block) => TextEditingController(text: _blockText(block))),
     );
+    _blockFocusNodes.addAll(_blocks.map((_) => FocusNode()));
   }
 
   @override
@@ -45,6 +48,9 @@ class _AddEditNoteScreenState extends State<AddEditNoteScreen>
     _titleController.dispose();
     for (final controller in _blockControllers) {
       controller.dispose();
+    }
+    for (final focusNode in _blockFocusNodes) {
+      focusNode.dispose();
     }
     super.dispose();
   }
@@ -55,23 +61,43 @@ class _AddEditNoteScreenState extends State<AddEditNoteScreen>
   }
 
   void _addTextBlock() {
-    setState(() {
-      _blocks.add(const TextBlock(text: ''));
-      _blockControllers.add(TextEditingController());
-    });
+    _insertBlock(const TextBlock(text: ''));
   }
 
   void _addChecklistBlock() {
+    _insertBlock(const ChecklistBlock(text: ''));
+  }
+
+  void _insertBlock(NoteBlock block) {
+    final insertionIndex = _activeBlockIndex == null
+        ? _blocks.length
+        : _activeBlockIndex! + 1;
+    final controller = TextEditingController();
+    final focusNode = FocusNode();
     setState(() {
-      _blocks.add(const ChecklistBlock(text: ''));
-      _blockControllers.add(TextEditingController());
+      _blocks.insert(insertionIndex, block);
+      _blockControllers.insert(insertionIndex, controller);
+      _blockFocusNodes.insert(insertionIndex, focusNode);
+      _activeBlockIndex = insertionIndex;
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) focusNode.requestFocus();
     });
   }
 
   void _removeBlock(int index) {
     final controller = _blockControllers.removeAt(index);
+    final focusNode = _blockFocusNodes.removeAt(index);
     controller.dispose();
-    setState(() => _blocks.removeAt(index));
+    focusNode.dispose();
+    setState(() {
+      _blocks.removeAt(index);
+      if (_blocks.isEmpty) {
+        _activeBlockIndex = null;
+      } else {
+        _activeBlockIndex = index.clamp(0, _blocks.length - 1).toInt();
+      }
+    });
   }
 
   List<NoteBlock> _currentBlocks() {
@@ -89,6 +115,7 @@ class _AddEditNoteScreenState extends State<AddEditNoteScreen>
     final block = _blocks[index] as ChecklistBlock;
     setState(() {
       _blocks[index] = block.copyWith(isChecked: value);
+      _activeBlockIndex = index;
     });
   }
 
@@ -223,6 +250,9 @@ class _AddEditNoteScreenState extends State<AddEditNoteScreen>
           Expanded(
             child: TextField(
               controller: _blockControllers[index],
+              focusNode: _blockFocusNodes[index],
+              onTap: () => _activeBlockIndex = index,
+              onChanged: (_) => _activeBlockIndex = index,
               minLines: 1,
               maxLines: null,
               textInputAction: TextInputAction.next,
@@ -254,6 +284,9 @@ class _AddEditNoteScreenState extends State<AddEditNoteScreen>
         Expanded(
           child: TextField(
             controller: _blockControllers[index],
+            focusNode: _blockFocusNodes[index],
+            onTap: () => _activeBlockIndex = index,
+            onChanged: (_) => _activeBlockIndex = index,
             minLines: 1,
             maxLines: null,
             style: const TextStyle(fontSize: 16, color: Colors.black54),

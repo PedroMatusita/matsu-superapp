@@ -57,6 +57,33 @@ void main() {
     },
   );
 
+  test('backup preserves note text and checklist order', () async {
+    final note = Note(
+      id: 'mixed',
+      title: 'Nota mista',
+      blocks: const [
+        TextBlock(text: 'Antes'),
+        ChecklistBlock(text: 'Conferir'),
+        TextBlock(text: 'Depois'),
+      ],
+      editedAt: DateTime(2027, 1, 1),
+    );
+    await notesRepository.replaceAll([note]);
+
+    final backup = backupService.parseBackup(
+      await backupService.createBackupJson(),
+    );
+    await notesRepository.replaceAll([]);
+    await backupService.restoreBackup(backup);
+
+    final restored = (await notesRepository.getNotes()).single;
+    expect(restored.blocks.map((block) => block.toJson()['type']).toList(), [
+      'text',
+      'checklist',
+      'text',
+    ]);
+  });
+
   test(
     'invalid backup category reference is rejected before restoring',
     () async {
