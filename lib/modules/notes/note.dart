@@ -6,6 +6,15 @@ abstract class NoteBlock {
   factory NoteBlock.fromJson(Map<String, dynamic> json) {
     switch (json['type']) {
       case 'checklist':
+        final rawItems = json['items'];
+        if (rawItems is List) {
+          return ChecklistBlock.group(
+            items: rawItems
+                .whereType<Map<String, dynamic>>()
+                .map(ChecklistItem.fromJson)
+                .toList(),
+          );
+        }
         return ChecklistBlock(
           text: json['text'] as String? ?? '',
           isChecked: json['isChecked'] as bool? ?? false,
@@ -28,22 +37,65 @@ class TextBlock extends NoteBlock {
   }
 }
 
-class ChecklistBlock extends NoteBlock {
+class ChecklistItem {
   final String text;
   final bool isChecked;
 
-  const ChecklistBlock({required this.text, this.isChecked = false});
+  const ChecklistItem({required this.text, this.isChecked = false});
 
-  ChecklistBlock copyWith({String? text, bool? isChecked}) {
-    return ChecklistBlock(
+  ChecklistItem copyWith({String? text, bool? isChecked}) {
+    return ChecklistItem(
       text: text ?? this.text,
       isChecked: isChecked ?? this.isChecked,
     );
   }
 
+  Map<String, dynamic> toJson() => {'text': text, 'isChecked': isChecked};
+
+  factory ChecklistItem.fromJson(Map<String, dynamic> json) {
+    return ChecklistItem(
+      text: json['text'] as String? ?? '',
+      isChecked: json['isChecked'] as bool? ?? false,
+    );
+  }
+}
+
+class ChecklistBlock extends NoteBlock {
+  final List<ChecklistItem> items;
+
+  ChecklistBlock({required String text, bool isChecked = false})
+    : items = [ChecklistItem(text: text, isChecked: isChecked)];
+
+  ChecklistBlock.group({required List<ChecklistItem> items})
+    : items = List.unmodifiable(items);
+
+  String get text => items.map((item) => item.text).join('\n');
+
+  bool get isChecked =>
+      items.isNotEmpty && items.every((item) => item.isChecked);
+
+  ChecklistBlock copyWith({
+    List<ChecklistItem>? items,
+    String? text,
+    bool? isChecked,
+  }) {
+    if (items != null) return ChecklistBlock.group(items: items);
+    final updatedItems = List<ChecklistItem>.of(this.items);
+    if (updatedItems.isNotEmpty && (text != null || isChecked != null)) {
+      updatedItems[0] = updatedItems[0].copyWith(
+        text: text,
+        isChecked: isChecked,
+      );
+    }
+    return ChecklistBlock.group(items: updatedItems);
+  }
+
   @override
   Map<String, dynamic> toJson() {
-    return {'type': 'checklist', 'text': text, 'isChecked': isChecked};
+    return {
+      'type': 'checklist',
+      'items': items.map((item) => item.toJson()).toList(),
+    };
   }
 }
 
@@ -106,10 +158,7 @@ class Note {
   factory Note.fromJson(Map<String, dynamic> json) {
     final rawBlocks = json['blocks'];
     final blocks = rawBlocks is List
-        ? rawBlocks
-              .whereType<Map<String, dynamic>>()
-              .map(NoteBlock.fromJson)
-              .toList()
+        ? _readBlocks(rawBlocks)
         : <NoteBlock>[TextBlock(text: json['content'] as String? ?? '')];
 
     return Note(
@@ -118,5 +167,23 @@ class Note {
       blocks: blocks,
       editedAt: DateTime.parse(json['editedAt'] as String),
     );
+  }
+
+  static List<NoteBlock> _readBlocks(List<dynamic> rawBlocks) {
+    final blocks = <NoteBlock>[];
+    for (final rawBlock in rawBlocks.whereType<Map<String, dynamic>>()) {
+      final block = NoteBlock.fromJson(rawBlock);
+      if (block is ChecklistBlock &&
+          blocks.isNotEmpty &&
+          blocks.last is ChecklistBlock) {
+        final previousBlock = blocks.removeLast() as ChecklistBlock;
+        blocks.add(
+          ChecklistBlock.group(items: [...previousBlock.items, ...block.items]),
+        );
+      } else {
+        blocks.add(block);
+      }
+    }
+    return blocks;
   }
 }

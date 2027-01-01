@@ -22,7 +22,7 @@ class AppBackupData {
 
 class AppBackupService {
   static const String formatName = 'super_app_backup';
-  static const int currentVersion = 1;
+  static const int currentVersion = 2;
 
   final NotesRepository notesRepository;
   final FinanceRepository financeRepository;
@@ -48,9 +48,12 @@ class AppBackupService {
 
   AppBackupData parseBackup(String content) {
     final decoded = jsonDecode(content);
+    final version = decoded is Map<String, dynamic> ? decoded['version'] : null;
     if (decoded is! Map<String, dynamic> ||
         decoded['format'] != formatName ||
-        decoded['version'] != currentVersion) {
+        version is! int ||
+        version < 1 ||
+        version > currentVersion) {
       throw const FormatException(
         'O arquivo não é um backup compatível do Super App.',
       );

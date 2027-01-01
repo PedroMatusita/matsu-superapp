@@ -48,7 +48,7 @@ void main() {
     expect(checkbox.value, isTrue);
   });
 
-  testWidgets('inserts text and checklist in one ordered note body', (
+  testWidgets('keeps multiple checklist items inside one block', (
     WidgetTester tester,
   ) async {
     SharedPreferences.setMockInitialValues({});
@@ -67,10 +67,14 @@ void main() {
     await tester.tap(find.byTooltip('Adicionar checklist'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).last, 'Conferir');
+    await tester.tap(find.text('Adicionar item'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).last, 'Ligar');
 
     await tester.tap(find.byTooltip('Adicionar texto'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).last, 'Depois');
+    expect(find.byType(Checkbox), findsNWidgets(2));
     await tester.tap(find.text('Pronto'));
     await tester.pumpAndSettle();
 
@@ -78,9 +82,9 @@ void main() {
     expect(note.blocks, hasLength(3));
     expect(note.blocks[0].toJson()['text'], 'Antes');
     expect(note.blocks[1].toJson()['type'], 'checklist');
-    expect(note.blocks[1].toJson()['text'], 'Conferir');
+    expect(note.blocks[1].toJson()['items'], hasLength(2));
     expect(note.blocks[2].toJson()['text'], 'Depois');
-    expect(find.text('Antes\n[ ] Conferir\nDepois'), findsOneWidget);
+    expect(find.text('Antes\n[ ] Conferir\n[ ] Ligar\nDepois'), findsOneWidget);
   });
 
   testWidgets('opens the spending module and displays its monthly report', (

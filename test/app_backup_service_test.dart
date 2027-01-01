@@ -61,10 +61,15 @@ void main() {
     final note = Note(
       id: 'mixed',
       title: 'Nota mista',
-      blocks: const [
-        TextBlock(text: 'Antes'),
-        ChecklistBlock(text: 'Conferir'),
-        TextBlock(text: 'Depois'),
+      blocks: [
+        const TextBlock(text: 'Antes'),
+        ChecklistBlock.group(
+          items: [
+            const ChecklistItem(text: 'Conferir'),
+            const ChecklistItem(text: 'Enviar mensagem', isChecked: true),
+          ],
+        ),
+        const TextBlock(text: 'Depois'),
       ],
       editedAt: DateTime(2027, 1, 1),
     );
@@ -82,6 +87,38 @@ void main() {
       'checklist',
       'text',
     ]);
+    expect((restored.blocks[1] as ChecklistBlock).items, hasLength(2));
+    expect((restored.blocks[1] as ChecklistBlock).items.last.isChecked, isTrue);
+  });
+
+  test('imports version 1 backup with individual checklist entries', () {
+    final oldBackup = jsonEncode({
+      'format': AppBackupService.formatName,
+      'version': 1,
+      'exportedAt': DateTime.utc(2026, 12, 31).toIso8601String(),
+      'notes': [
+        {
+          'id': 'old',
+          'title': 'Antiga',
+          'content': '',
+          'blocks': [
+            {'type': 'checklist', 'text': 'Primeira', 'isChecked': false},
+            {'type': 'checklist', 'text': 'Segunda', 'isChecked': true},
+          ],
+          'editedAt': DateTime(2026, 12, 31).toIso8601String(),
+        },
+      ],
+      'records': <Object>[],
+      'categories': <Object>[],
+    });
+
+    final backup = backupService.parseBackup(oldBackup);
+
+    final items = (backup.notes.single.blocks.single as ChecklistBlock).items;
+    expect(items, hasLength(2));
+    expect(items.first.text, 'Primeira');
+    expect(items.last.text, 'Segunda');
+    expect(items.last.isChecked, isTrue);
   });
 
   test(

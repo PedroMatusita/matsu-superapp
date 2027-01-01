@@ -119,7 +119,9 @@ class _ListNotesScreenState extends State<ListNotesScreen> {
     return note.blocks
         .map((block) {
           if (block is ChecklistBlock) {
-            return '${block.isChecked ? '[x]' : '[ ]'} ${block.text}';
+            return block.items
+                .map((item) => '${item.isChecked ? '[x]' : '[ ]'} ${item.text}')
+                .join('\n');
           }
           return (block as TextBlock).text;
         })
