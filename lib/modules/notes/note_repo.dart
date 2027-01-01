@@ -5,11 +5,11 @@ import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class NotesRepository {
-  static const String _notesKey = 'notes_key';
+  static const String notesKey = 'notes_key';
 
   Future<List<Note>> getNotes() async {
     final prefs = await SharedPreferences.getInstance();
-    final String? notesString = prefs.getString(_notesKey);
+    final String? notesString = prefs.getString(notesKey);
 
     if (notesString == null) return [];
 
@@ -22,8 +22,11 @@ class NotesRepository {
     String encodedList = jsonEncode(
       notes.map((note) => note.toJson()).toList(),
     );
-    await prefs.setString(_notesKey, encodedList);
+    final saved = await prefs.setString(notesKey, encodedList);
+    if (!saved) throw Exception('Não foi possível salvar as notas.');
   }
+
+  Future<void> replaceAll(List<Note> notes) => _saveToStorage(notes);
 
   Future<Note> addNote({
     required String title,

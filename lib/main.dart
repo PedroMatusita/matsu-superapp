@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 
-import './modules/notes/screens/list_note.dart';
+import './modules/home/home_screen.dart';
 
 void main() {
   runApp(const NoteApp());
@@ -12,9 +13,12 @@ class NoteApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'App de Notas',
+      title: 'Super App',
       theme: ThemeData(primarySwatch: Colors.blue, useMaterial3: true),
-      home: const ListNotesScreen(),
+      locale: const Locale('pt', 'PT'),
+      supportedLocales: const [Locale('pt', 'PT')],
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
+      home: const HomeScreen(),
     );
   }
 }

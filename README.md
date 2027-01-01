@@ -7,6 +7,15 @@ A new Flutter project.
 - Create and edit notes with plain text.
 - Add checklist items inside a note from the editor toolbar.
 - Mark checklist items complete or incomplete and save them locally.
+- Open the notes or spending module from the home screen.
+- Record income and expenses in EUR, organize expenses by category, and review monthly totals by category and money source.
+- Export and import a versioned JSON backup of notes and financial data.
+
+## Backing up and restoring app data
+
+The app stores its data locally. Before uninstalling or reinstalling it, open the home screen and choose **Exportar dados**. Save the JSON backup somewhere outside the app, such as a folder or storage service you can access again.
+
+After installing the app again, choose **Importar dados** and select that backup. The app validates it and asks for confirmation before replacing the current notes, financial records, and expense categories.
 
 ## Create and publish a new APK
 
